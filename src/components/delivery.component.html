@@ -1,0 +1,164 @@
+<div class="container mx-auto">
+  <div class="flex justify-between items-center mb-6">
+    <h2 class="text-3xl font-bold text-slate-800">Delivery Tracking</h2>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left text-slate-500">
+        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+          <tr>
+            <th class="px-6 py-3">Work Order ID</th>
+            <th class="px-6 py-3">Vendor</th>
+            <th class="px-6 py-3">Dispatch Date</th>
+            <th class="px-6 py-3">Expected Delivery</th>
+            <th class="px-6 py-3">Status</th>
+            <th class="px-6 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (delivery of deliveries(); track delivery.id) {
+            <tr class="bg-white border-b hover:bg-slate-50">
+              <td class="px-6 py-4 font-semibold text-slate-900">{{ delivery.workOrderId }}</td>
+              <td class="px-6 py-4">{{ delivery.vendorName }}</td>
+              <td class="px-6 py-4">{{ delivery.dispatchDate || 'N/A' }}</td>
+              <td class="px-6 py-4">{{ delivery.expectedDeliveryDate }}</td>
+              <td class="px-6 py-4">
+                <span class="badge" 
+                  [class.bg-green-100]="delivery.status === 'Delivered'" [class.text-green-800]="delivery.status === 'Delivered'"
+                  [class.bg-blue-100]="delivery.status === 'Dispatched'" [class.text-blue-800]="delivery.status === 'Dispatched'"
+                  [class.bg-red-100]="delivery.status === 'Delayed'" [class.text-red-800]="delivery.status === 'Delayed'"
+                  [class.bg-yellow-100]="delivery.status === 'Pending Receipt'" [class.text-yellow-800]="delivery.status === 'Pending Receipt'">
+                  {{ delivery.status }}
+                </span>
+                 @if (delivery.distribution && delivery.distribution.length > 0) {
+                    <p class="text-xs text-slate-500 mt-1">Distributed</p>
+                }
+              </td>
+              <td class="px-6 py-4 text-right space-x-2">
+                @if (delivery.status === 'Delivered') {
+                   <button (click)="openDistributionModal(delivery)" class="btn-sm bg-green-500 hover:bg-green-600 text-white">Distribute</button>
+                }
+                <button (click)="openModal(delivery)" class="btn-sm bg-slate-500 hover:bg-slate-600 text-white">Update Status</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Update Delivery Modal -->
+@if (isModalOpen() && selectedDelivery(); as delivery) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center" (click)="closeModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl m-4" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Update Delivery for {{ delivery.workOrderId }}</h3>
+        <button (click)="closeModal()" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="p-6">
+        <form #deliveryForm="ngForm" (ngSubmit)="saveDelivery()">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div><label class="label">Current Status</label>
+              <select name="status" [(ngModel)]="delivery.status" class="input-field">
+                <option>Pending Receipt</option>
+                <option>Dispatched</option>
+                <option>Delivered</option>
+                <option>Delayed</option>
+              </select>
+            </div>
+            <div><label class="label">Delivery Confirmed By (Emp Code)</label><input type="text" name="confirmedBy" [(ngModel)]="delivery.confirmedBy" class="input-field"></div>
+            <div><label class="label">Dispatch Date</label><input type="date" name="dispatchDate" [(ngModel)]="delivery.dispatchDate" class="input-field"></div>
+            <div><label class="label">Expected Delivery Date</label><input type="date" name="expectedDeliveryDate" [(ngModel)]="delivery.expectedDeliveryDate" class="input-field"></div>
+            <div><label class="label">Reschedule Delivery Date</label><input type="date" name="rescheduledDate" [(ngModel)]="delivery.rescheduledDate" class="input-field"></div>
+            <div><label class="label">Delay Reason</label><input type="text" name="delayReason" [(ngModel)]="delivery.delayReason" class="input-field"></div>
+            <div class="md:col-span-2"><label class="label">Remarks</label><textarea name="remarks" [(ngModel)]="delivery.remarks" class="input-field" rows="2"></textarea></div>
+            <div><label class="label">Delivery Proof</label><input type="file" class="file-input"></div>
+            <div class="pt-6 flex items-center"><input type="checkbox" name="escalationTriggered" [(ngModel)]="delivery.escalationTriggered" class="h-4 w-4 mr-2"><label class="label">Escalation Triggered</label></div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeModal()" type="button" class="btn-secondary">Cancel</button>
+        <button (click)="saveDelivery()" [disabled]="!deliveryForm.valid" type="submit" class="ml-3 btn-primary">Save Update</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Distribute to Branches Modal -->
+@if (isDistributionModalOpen() && selectedDeliveryForDistribution(); as delivery) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center" (click)="closeDistributionModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl m-4" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Distribute Material for {{ delivery.workOrderId }}</h3>
+        <button (click)="closeDistributionModal()" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="p-6">
+        <div class="bg-slate-50 p-4 rounded-md mb-4">
+            <h4 class="font-semibold text-slate-800">Items Received</h4>
+            <div class="grid grid-cols-3 gap-4 mt-2 text-sm">
+              @for(item of delivery.items; track item.name) {
+                <div class="font-medium text-slate-700">{{item.name}}</div>
+                <div class="col-span-2"><span class="font-bold text-slate-900">{{item.quantity}}</span> units total</div>
+              }
+              <div class="font-medium text-slate-700">Remaining to Distribute:</div>
+              <div class="col-span-2 font-bold" [class.text-red-600]="remainingQuantity() > 0" [class.text-green-600]="remainingQuantity() === 0">{{remainingQuantity()}} units</div>
+            </div>
+        </div>
+        
+        <!-- Add new distribution -->
+        <form #distForm="ngForm" (submit)="addDistribution()" class="flex items-end space-x-2 mb-4">
+            <div class="flex-grow"><label class="label">Branch</label>
+                <select name="branch" [(ngModel)]="newDistribution().branch" class="input-field">
+                    @for(branch of mockBranches; track branch) { <option [value]="branch">{{branch}}</option> }
+                </select>
+            </div>
+            <div class="w-32"><label class="label">Quantity</label><input type="number" name="quantity" [(ngModel)]="newDistribution().quantity" class="input-field" min="1" [max]="remainingQuantity()"></div>
+            <button type="submit" [disabled]="!distForm.valid || newDistribution().quantity <= 0" class="btn-primary h-10"><i class="fas fa-plus"></i></button>
+        </form>
+        
+        <!-- Current distribution list -->
+        <h4 class="font-semibold text-slate-800 text-sm mb-2">Distribution Plan</h4>
+        <div class="border rounded-md max-h-40 overflow-y-auto">
+            @if(distributionData().length > 0) {
+            <table class="w-full text-sm">
+                <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                    <tr><th class="px-4 py-2 text-left">Branch</th><th class="px-4 py-2 text-left">Quantity</th><th class="px-4 py-2 text-right"></th></tr>
+                </thead>
+                <tbody class="text-slate-700">
+                    @for(dist of distributionData(); track $index) {
+                    <tr class="border-b"><td class="px-4 py-2">{{dist.branch}}</td><td class="px-4 py-2 font-semibold">{{dist.quantity}}</td><td class="px-4 py-2 text-right"><button (click)="removeDistribution($index)" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button></td></tr>
+                    }
+                </tbody>
+            </table>
+            } @else {
+                 <p class="text-center text-slate-500 py-6">No branches added to the distribution plan yet.</p>
+            }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeDistributionModal()" type="button" class="btn-secondary">Cancel</button>
+        <button (click)="saveDistribution()" class="ml-3 btn-primary">Save Distribution</button>
+      </div>
+    </div>
+  </div>
+}
+
+<style>
+  .input-field { display: block; width: 100%; border-radius: 0.375rem; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); padding: 0.5rem 0.75rem; }
+  .file-input { display: block; width: 100%; font-size: 0.875rem; color: #475569; border-radius: 0.375rem; border: 1px solid #cbd5e1; cursor: pointer; background-color: white; }
+  .file-input::file-selector-button { padding: .5rem .75rem; margin-right: .75rem; font-weight: 500; border: 0; background-color: #f1f5f9; color: #334155; }
+  .btn-primary { display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem 1rem; border: 1px solid transparent; font-size: 0.875rem; font-weight: 500; border-radius: 0.375rem; color: white; background-color: #f97316; }
+  .btn-primary:hover { background-color: #ea580c; }
+  .btn-primary:disabled { background-color: #d1d5db; cursor: not-allowed; }
+  .btn-secondary { background-color: white; padding: 0.5rem 1rem; border: 1px solid #cbd5e1; font-size: 0.875rem; font-weight: 500; color: #334155; }
+  .btn-sm { padding: 0.25rem 0.75rem; font-size: 0.75rem; border-radius: 0.25rem; font-weight: 600; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid #e2e8f0; }
+  .modal-title { font-size: 1.25rem; font-weight: 600; color: #1e293b; }
+  .modal-close-btn { color: #94a3b8; font-size: 1.875rem; line-height: 1; }
+  .modal-footer { display: flex; justify-content: flex-end; align-items: center; padding: 1rem; border-top: 1px solid #e2e8f0; background-color: #f8fafc; }
+  .label { display: block; font-size: 0.875rem; font-weight: 500; color: #334155; margin-bottom: 0.25rem; }
+  .badge { font-size: 0.75rem; font-weight: 500; padding: 0.125rem 0.625rem; border-radius: 9999px; display: inline-block; }
+</style>

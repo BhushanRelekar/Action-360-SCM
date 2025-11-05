@@ -1,0 +1,107 @@
+<div class="container mx-auto">
+  <div class="flex justify-between items-center mb-6">
+    <h2 class="text-3xl font-bold text-slate-800">PO & Payments Processing</h2>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left text-slate-500">
+        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+          <tr>
+            <th class="px-6 py-3">PO ID</th>
+            <th class="px-6 py-3">Vendor</th>
+            <th class="px-6 py-3">Amount</th>
+            <th class="px-6 py-3">PO Status</th>
+            <th class="px-6 py-3">Invoice Status</th>
+            <th class="px-6 py-3">Payment Status</th>
+            <th class="px-6 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (po of purchaseOrders(); track po.id) {
+            <tr class="bg-white border-b hover:bg-slate-50">
+              <td class="px-6 py-4 font-semibold text-slate-900">{{ po.poId }}</td>
+              <td class="px-6 py-4">{{ po.vendorName }}</td>
+              <td class="px-6 py-4 font-medium">${{ po.poAmount.toLocaleString() }}</td>
+              <td class="px-6 py-4"><span class="badge" [class.bg-blue-100]="po.status === 'Approved'" [class.text-blue-800]="po.status === 'Approved'">{{ po.status }}</span></td>
+              <td class="px-6 py-4"><span class="badge" [class.bg-green-100]="po.invoiceApprovalStatus === 'Approved'" [class.text-green-800]="po.invoiceApprovalStatus === 'Approved'" [class.bg-red-100]="po.invoiceApprovalStatus === 'Rejected'" [class.text-red-800]="po.invoiceApprovalStatus === 'Rejected'">{{ po.invoiceApprovalStatus || 'N/A' }}</span></td>
+              <td class="px-6 py-4"><span class="badge" [class.bg-green-100]="po.paymentStatus === 'Paid'" [class.text-green-800]="po.paymentStatus === 'Paid'" [class.bg-yellow-100]="po.paymentStatus === 'Pending'" [class.text-yellow-800]="po.paymentStatus === 'Pending'" [class.bg-red-100]="po.paymentStatus === 'Rejected'" [class.text-red-800]="po.paymentStatus === 'Rejected'">{{ po.paymentStatus }}</span></td>
+              <td class="px-6 py-4 text-right">
+                <button (click)="openModal(po)" class="btn-sm bg-slate-500 hover:bg-slate-600 text-white">Manage</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Manage PO Modal -->
+@if (isModalOpen() && selectedPO(); as po) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-start pt-10" (click)="closeModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl m-4 max-h-[90vh] flex flex-col" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Manage PO: {{ po.poId }}</h3>
+        <button (click)="closeModal()" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="p-6 overflow-y-auto">
+        <form #poForm="ngForm" (ngSubmit)="savePO()">
+          <!-- PO Details -->
+          <h4 class="section-header">PO Details</h4>
+          <div class="grid md:grid-cols-4 gap-4 mb-6">
+            <div><label class="label">PO ID</label><input type="text" [ngModel]="po.poId" name="poId" class="input-field-ro" readonly></div>
+            <div><label class="label">Vendor</label><input type="text" [ngModel]="po.vendorName" name="vendorName" class="input-field-ro" readonly></div>
+            <div><label class="label">Creation Date</label><input type="date" [ngModel]="po.creationDate" name="creationDate" class="input-field-ro" readonly></div>
+            <div><label class="label">PO Amount</label><input type="text" [ngModel]="po.poAmount" name="poAmount" class="input-field-ro" readonly></div>
+            <div><label class="label">Work Order(s)</label><input type="text" [ngModel]="po.woIds.join(', ')" name="woIds" class="input-field-ro" readonly></div>
+            <div><label class="label">PO Status</label><select [(ngModel)]="po.status" name="status" class="input-field"><option>Pending</option><option>Approved</option><option>Rejected</option><option>Issued</option></select></div>
+            <div><label class="label">Approval Level</label><input type="number" [(ngModel)]="po.approvalHierarchyLevel" name="approvalHierarchyLevel" class="input-field"></div>
+            <div><label class="label">Status in ERP</label><input type="text" [(ngModel)]="po.statusInERP" name="statusInERP" class="input-field"></div>
+          </div>
+          <!-- Delivery & Invoice -->
+          <h4 class="section-header">Delivery & Invoice</h4>
+          <div class="grid md:grid-cols-4 gap-4 mb-6">
+            <div class="pt-6 flex items-center"><input type="checkbox" [(ngModel)]="po.deliveryProofUploaded" name="deliveryProofUploaded" class="h-4 w-4 mr-2"><label class="label">Delivery Proof Uploaded</label></div>
+            <div><label class="label">Delivery Ack. By</label><input type="text" [(ngModel)]="po.deliveryAcknowledgedBy" name="deliveryAcknowledgedBy" class="input-field"></div>
+            <div><label class="label">Invoice ID</label><input type="text" [(ngModel)]="po.invoiceId" name="invoiceId" class="input-field"></div>
+            <div><label class="label">Invoice Date</label><input type="date" [(ngModel)]="po.invoiceDate" name="invoiceDate" class="input-field"></div>
+            <div><label class="label">Invoice Amount</label><input type="number" [(ngModel)]="po.invoiceAmount" name="invoiceAmount" class="input-field"></div>
+            <div><label class="label">Invoice Approval</label><select [(ngModel)]="po.invoiceApprovalStatus" name="invoiceApprovalStatus" class="input-field"><option>Pending</option><option>Approved</option><option>Rejected</option></select></div>
+            <div class="md:col-span-2"><label class="label">Invoice Rejection Reason</label><input type="text" [(ngModel)]="po.invoiceRejectionReason" name="invoiceRejectionReason" class="input-field"></div>
+            <div><label class="label">ERP Validation</label><select [(ngModel)]="po.erpInvoiceValidationStatus" name="erpInvoiceValidationStatus" class="input-field"><option>Pending</option><option>Passed</option><option>Failed</option></select></div>
+          </div>
+          <!-- Payment -->
+           <h4 class="section-header">Payment</h4>
+          <div class="grid md:grid-cols-4 gap-4">
+             <div><label class="label">Payment Status</label><select [(ngModel)]="po.paymentStatus" name="paymentStatus" class="input-field"><option>Pending</option><option>In Process</option><option>Paid</option><option>Rejected</option></select></div>
+             <div><label class="label">Payment Mode</label><input type="text" [(ngModel)]="po.paymentMode" name="paymentMode" class="input-field"></div>
+             <div><label class="label">Payment Ref. No.</label><input type="text" [(ngModel)]="po.paymentReferenceNumber" name="paymentReferenceNumber" class="input-field"></div>
+             <div><label class="label">PR Number</label><input type="text" [(ngModel)]="po.prNumber" name="prNumber" class="input-field"></div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeModal()" type="button" class="btn-secondary">Cancel</button>
+        <button (click)="savePO()" [disabled]="!poForm.valid" type="submit" class="ml-3 btn-primary">Save Changes</button>
+      </div>
+    </div>
+  </div>
+}
+
+<style>
+  .input-field { display: block; width: 100%; border-radius: 0.375rem; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); padding: 0.5rem 0.75rem; }
+  .input-field:focus { border-color: #f97316; --tw-ring-color: #f97316; outline: 2px solid transparent; outline-offset: 2px; }
+  .input-field-ro { background-color: #f1f5f9; cursor: not-allowed; }
+  .btn-primary { display: inline-flex; justify-content: center; padding: 0.5rem 1rem; border: 1px solid transparent; font-size: 0.875rem; font-weight: 500; border-radius: 0.375rem; color: white; background-color: #f97316; }
+  .btn-primary:hover { background-color: #ea580c; }
+  .btn-secondary { background-color: white; padding: 0.5rem 1rem; border: 1px solid #cbd5e1; font-size: 0.875rem; font-weight: 500; color: #334155; }
+  .btn-sm { padding: 0.25rem 0.75rem; font-size: 0.75rem; border-radius: 0.25rem; font-weight: 600; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid #e2e8f0; background: white; position: sticky; top: 0; z-index: 10;}
+  .modal-title { font-size: 1.25rem; font-weight: 600; color: #1e293b; }
+  .modal-close-btn { color: #94a3b8; font-size: 1.875rem; line-height: 1; }
+  .modal-footer { display: flex; justify-content: flex-end; align-items: center; padding: 1rem; border-top: 1px solid #e2e8f0; background-color: #f8fafc; position: sticky; bottom: 0; z-index: 10;}
+  .label { display: block; font-size: 0.875rem; font-weight: 500; color: #334155; margin-bottom: 0.25rem; }
+  .badge { font-size: 0.75rem; font-weight: 500; padding: 0.125rem 0.625rem; border-radius: 9999px; }
+  .section-header { font-size: 1.125rem; font-weight: 600; color: #334155; margin-bottom: 0.75rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem; }
+</style>

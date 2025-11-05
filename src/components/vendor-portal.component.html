@@ -1,0 +1,259 @@
+<div class="container mx-auto">
+  <div class="flex justify-between items-center mb-6">
+    <h2 class="text-3xl font-bold text-slate-800">Vendor Portal</h2>
+    @if (vendorState() === 'loggedIn') {
+      <div class="text-sm text-slate-600">
+        Welcome, <span class="font-semibold text-orange-600">Global Tech Suppliers</span>
+      </div>
+    }
+  </div>
+
+  @if (vendorState() === 'new') {
+    <!-- REGISTRATION VIEW -->
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <h3 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">New Vendor Registration</h3>
+        <form #regForm="ngForm" (ngSubmit)="submitRegistration()">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Company Details -->
+            <div class="md:col-span-3">
+              <h4 class="text-lg font-semibold text-slate-700 mb-2">Company Details</h4>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                 <input type="text" placeholder="Vendor/Company Name" name="companyName" [(ngModel)]="registrationData().companyName" class="input-field" required>
+                 <input type="text" placeholder="Referred By (Employee Code)" name="referredBy" [(ngModel)]="registrationData().referredBy" class="input-field">
+                 <input type="text" placeholder="Company Identification Number (CIN)" name="cin" [(ngModel)]="registrationData().cin" class="input-field">
+                 <input type="text" placeholder="Registered Address" name="address" [(ngModel)]="registrationData().address" class="input-field md:col-span-3">
+                 <input type="text" placeholder="Business Category" name="businessCategory" [(ngModel)]="registrationData().businessCategory" class="input-field">
+                 <input type="text" placeholder="Operating Regions" name="regions" [(ngModel)]="registrationData().regions" class="input-field">
+                 <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Delivery Provided?</label>
+                    <div class="flex items-center space-x-4 mt-2">
+                        <label class="flex items-center"><input type="radio" name="deliveryProvided" value="Yes" [(ngModel)]="registrationData().deliveryProvided" class="h-4 w-4 text-orange-600"><span class="ml-2">Yes</span></label>
+                        <label class="flex items-center"><input type="radio" name="deliveryProvided" value="No" [(ngModel)]="registrationData().deliveryProvided" class="h-4 w-4 text-orange-600"><span class="ml-2">No</span></label>
+                    </div>
+                 </div>
+              </div>
+            </div>
+             <!-- Contact Details -->
+            <div class="md:col-span-3">
+              <h4 class="text-lg font-semibold text-slate-700 my-2">Contact Details</h4>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <input type="text" placeholder="Contact Person" name="contactPerson" [(ngModel)]="registrationData().contactPerson" class="input-field" required>
+                <input type="email" placeholder="Email ID" name="email" [(ngModel)]="registrationData().email" class="input-field" required>
+                <input type="tel" placeholder="Mobile Number" name="mobileNumber" [(ngModel)]="registrationData().mobileNumber" class="input-field" required>
+              </div>
+            </div>
+             <!-- Financial & Tax Details -->
+            <div class="md:col-span-3">
+              <h4 class="text-lg font-semibold text-slate-700 my-2">Financial & Tax Details</h4>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <input type="text" placeholder="PAN Number" name="pan" [(ngModel)]="registrationData().pan" class="input-field" required>
+                <input type="text" placeholder="GST Number" name="gst" [(ngModel)]="registrationData().gst" class="input-field" required>
+                <div>
+                  <label class="block text-sm font-medium text-slate-500 mb-1">E-Invoicing (206AB & HSN)</label>
+                  <input type="file" class="file-input">
+                </div>
+                <input type="text" placeholder="Bank Name" name="bankName" [(ngModel)]="registrationData().bankName" class="input-field" required>
+                <input type="text" placeholder="IFSC Code" name="ifsc" [(ngModel)]="registrationData().ifsc" class="input-field" required>
+                <input type="text" placeholder="UPI ID (Optional)" name="upi" [(ngModel)]="registrationData().upi" class="input-field">
+              </div>
+            </div>
+             <!-- Document Uploads -->
+            <div class="md:col-span-3">
+              <h4 class="text-lg font-semibold text-slate-700 my-2">Document Uploads</h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div><label class="block text-sm font-medium text-slate-500 mb-1">PAN Card</label><input type="file" class="file-input"></div>
+                <div><label class="block text-sm font-medium text-slate-500 mb-1">GST Certificate</label><input type="file" class="file-input"></div>
+                <div><label class="block text-sm font-medium text-slate-500 mb-1">Cancelled Cheque</label><input type="file" class="file-input"></div>
+                <div><label class="block text-sm font-medium text-slate-500 mb-1">MSME Declaration</label><input type="file" class="file-input"></div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-6 text-right">
+            <button type="submit" [disabled]="!regForm.valid" class="btn-primary">Submit for Verification</button>
+          </div>
+        </form>
+    </div>
+  } @else {
+    <!-- LOGGED IN VIEW -->
+    <div class="bg-white rounded-lg shadow-md">
+      <!-- Tabs -->
+      <div class="border-b border-slate-200">
+        <nav class="flex -mb-px" aria-label="Tabs">
+          <button (click)="setTab('onboarding')" [class.active-tab]="activeTab() === 'onboarding'" [class.inactive-tab]="activeTab() !== 'onboarding'" class="tab-button"><i class="fa-solid fa-id-card-clip mr-2"></i>Onboarding & Empanelment</button>
+          <button (click)="setTab('work-orders')" [class.active-tab]="activeTab() === 'work-orders'" [class.inactive-tab]="activeTab() !== 'work-orders'" class="tab-button"><i class="fa-solid fa-file-signature mr-2"></i>Work Orders</button>
+          <button (click)="setTab('delivery')" [class.active-tab]="activeTab() === 'delivery'" [class.inactive-tab]="activeTab() !== 'delivery'" class="tab-button"><i class="fa-solid fa-truck-fast mr-2"></i>Delivery Updates</button>
+          <button (click)="setTab('payments')" [class.active-tab]="activeTab() === 'payments'" [class.inactive-tab]="activeTab() !== 'payments'" class="tab-button"><i class="fa-solid fa-file-invoice-dollar mr-2"></i>PO & Payments</button>
+        </nav>
+      </div>
+
+      <!-- Tab Content -->
+      <div class="p-6">
+        @switch (activeTab()) {
+          @case ('onboarding') {
+            <div>
+              <h3 class="text-xl font-bold text-slate-800 mb-4">Empanelment Details</h3>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-sm">
+                  <div><p class="text-slate-500">Empanelment ID</p><p class="font-semibold text-slate-800">{{ vendorOnboarding().empanelmentId }}</p></div>
+                  <div><p class="text-slate-500">Initiated By</p><p class="font-semibold text-slate-800">{{ vendorOnboarding().initiatedBy }}</p></div>
+                  <div><p class="text-slate-500">Vendor Category</p><p class="font-semibold text-slate-800">{{ vendorOnboarding().vendorCategory }}</p></div>
+                  <div><p class="text-slate-500">Onboarding Date</p><p class="font-semibold text-slate-800">{{ vendorOnboarding().onboardingDate }}</p></div>
+                  <div><p class="text-slate-500">Status</p><span class="badge bg-green-100 text-green-800">{{ vendorOnboarding().empanelmentStatus }}</span></div>
+                  <div><p class="text-slate-500">Approval Date</p><p class="font-semibold text-slate-800">{{ vendorOnboarding().approvalDate }}</p></div>
+                  <div class="col-span-2"><p class="text-slate-500">Serviceable Regions</p><p class="font-semibold text-slate-800">{{ vendorOnboarding().serviceableRegions }}</p></div>
+                  <div><p class="text-slate-500">Documents Verified</p><span [class.bg-green-100]="vendorOnboarding().documentsVerified" [class.text-green-800]="vendorOnboarding().documentsVerified" [class.bg-red-100]="!vendorOnboarding().documentsVerified" [class.text-red-800]="!vendorOnboarding().documentsVerified" class="badge">{{ vendorOnboarding().documentsVerified ? 'Yes' : 'No' }}</span></div>
+                  <div class="col-span-4"><p class="text-slate-500">Remarks</p><p class="text-slate-700 italic">"{{ vendorOnboarding().comments }}"</p></div>
+              </div>
+              <div class="mt-6 p-4 border rounded-md flex justify-between items-center">
+                <div>
+                  <p class="font-semibold">Agreement Document</p>
+                  <a href="#" class="text-sm text-orange-600 hover:underline">{{ vendorOnboarding().agreementDocument }}</a>
+                </div>
+                <div class="flex items-center space-x-2">
+                   <input type="checkbox" id="agreement" [checked]="vendorOnboarding().agreementAccepted" class="h-4 w-4 text-orange-600 focus:ring-orange-500 border-slate-300 rounded">
+                   <label for="agreement" class="text-sm font-medium text-slate-700">E-Sign Agreement Accepted</label>
+                </div>
+              </div>
+            </div>
+          }
+          @case ('work-orders') {
+            <div>
+              <h3 class="text-xl font-bold text-slate-800 mb-4">Allocated Work Orders</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left text-slate-500">
+                  <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                    <tr><th class="px-4 py-2">WO ID / PO ID</th><th class="px-4 py-2">Requested By</th><th class="px-4 py-2">Delivery Location</th><th class="px-4 py-2">Items</th><th class="px-4 py-2">Deadline</th><th class="px-4 py-2">Comments</th><th class="px-4 py-2">Status</th><th class="px-4 py-2 text-right">Actions</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (wo of vendorWorkOrders(); track wo.id) {
+                      <tr class="border-b">
+                        <td class="px-4 py-2">
+                            <p class="font-semibold text-slate-900">{{wo.workOrderId}}</p>
+                            <p class="text-xs text-slate-500">{{wo.poId}}</p>
+                        </td>
+                        <td class="px-4 py-2">{{wo.requestedBy}}</td>
+                        <td class="px-4 py-2">{{wo.deliveryLocation}}</td>
+                        <td class="px-4 py-2">{{wo.items[0].name}} ({{wo.items[0].quantity}})</td>
+                        <td class="px-4 py-2">{{wo.deliveryDeadline}}</td>
+                        <td class="px-4 py-2 text-xs italic text-slate-600">{{wo.comments}}</td>
+                        <td class="px-4 py-2"><span class="badge" [class.bg-blue-100]="wo.status === 'Allocated'" [class.text-blue-800]="wo.status === 'Allocated'" [class.bg-green-100]="wo.status === 'Accepted by Vendor'" [class.text-green-800]="wo.status === 'Accepted by Vendor'">{{wo.status}}</span></td>
+                        <td class="px-4 py-2 text-right">
+                          @if(wo.status === 'Allocated') {
+                            <button (click)="updateWOStatus(wo.id, 'Accepted by Vendor')" class="btn-sm bg-green-500 hover:bg-green-600 text-white mr-2">Accept</button>
+                            <button (click)="updateWOStatus(wo.id, 'Rejected by Vendor')" class="btn-sm bg-red-500 hover:bg-red-600 text-white">Reject</button>
+                          } @else {
+                             <a href="#" class="text-orange-600 hover:underline text-xs">Download Docs</a>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+          @case ('delivery') {
+            <div>
+              <h3 class="text-xl font-bold text-slate-800 mb-4">Update Delivery Status</h3>
+               <form #delForm="ngForm" (ngSubmit)="submitDeliveryUpdate()">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 border p-4 rounded-md">
+                    <select name="workOrderId" [(ngModel)]="deliveryUpdateData().workOrderId" class="input-field md:col-span-2" required>
+                      <option value="">Select Work Order ID</option>
+                      @for (wo of vendorWorkOrders(); track wo.id) { <option [value]="wo.workOrderId">{{wo.workOrderId}}</option> }
+                    </select>
+                     <div><label class="label-sm">Current Status</label><select name="currentStatus" [(ngModel)]="deliveryUpdateData().currentStatus" class="input-field">
+                      <option>Dispatched</option><option>Delivered</option><option>Delayed</option>
+                    </select></div>
+                     <div><label class="label-sm">Delivery Confirmed By (Emp Code)</label><input type="text" name="deliveryConfirmedBy" [(ngModel)]="deliveryUpdateData().deliveryConfirmedBy" class="input-field"></div>
+                     <div><label class="label-sm">Dispatch Date</label><input type="date" name="dispatchDate" [(ngModel)]="deliveryUpdateData().dispatchDate" class="input-field"></div>
+                     <div><label class="label-sm">Expected Delivery Date</label><input type="date" name="expectedDeliveryDate" [(ngModel)]="deliveryUpdateData().expectedDeliveryDate" class="input-field"></div>
+                     <div><label class="label-sm">Reschedule Delivery Date</label><input type="date" name="rescheduledDate" [(ngModel)]="deliveryUpdateData().rescheduledDate" class="input-field"></div>
+                     <div><label class="label-sm">Delay Reason (if any)</label><input type="text" name="delayReason" [(ngModel)]="deliveryUpdateData().delayReason" class="input-field"></div>
+                     <div class="md:col-span-2"><label class="label-sm">Remarks</label><textarea placeholder="Remarks" name="remarks" [(ngModel)]="deliveryUpdateData().remarks" class="input-field" rows="2"></textarea></div>
+                     <div><label class="label-sm">Delivery Proof Upload</label><input type="file" class="file-input"></div>
+                     <div class="flex items-center self-end space-x-4">
+                        <div class="flex items-center"><input id="escalation" type="checkbox" name="escalationTriggered" [(ngModel)]="deliveryUpdateData().escalationTriggered" class="h-4 w-4 text-orange-600"><label for="escalation" class="ml-2 text-sm">Escalation Triggered</label></div>
+                        <button type="submit" [disabled]="!delForm.valid" class="btn-primary">Submit Update</button>
+                     </div>
+                  </div>
+               </form>
+            </div>
+          }
+           @case ('payments') {
+            <div>
+              <h3 class="text-xl font-bold text-slate-800 mb-4">Purchase Orders & Payment Status</h3>
+               <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left text-slate-500">
+                  <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                    <tr>
+                      <th class="px-4 py-2">PO Details</th>
+                      <th class="px-4 py-2">Linked WO(s)</th>
+                      <th class="px-4 py-2">Invoice Details</th>
+                      <th class="px-4 py-2">Payment Details</th>
+                      <th class="px-4 py-2 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for(po of vendorPOs(); track po.poId) {
+                      <tr class="border-b">
+                        <td class="px-4 py-2 align-top">
+                          <div class="flex items-center">
+                            @if(po.deliveryTATBreach) { <span class="h-2 w-2 bg-red-500 rounded-full mr-2" title="Delivery TAT Breached"></span> }
+                            <p class="font-semibold text-slate-900">{{po.poId}}</p>
+                          </div>
+                            <p class="text-xs text-slate-500">{{po.poDate}}</p>
+                            <p class="font-bold text-slate-800 mt-1">${{po.poAmount?.toLocaleString()}}</p>
+                            <span class="badge mt-1" [class.bg-blue-100]="po.status === 'Issued'" [class.text-blue-800]="po.status === 'Issued'" [class.bg-red-100]="po.status === 'Cancelled'" [class.text-red-800]="po.status === 'Cancelled'">{{po.status}}</span>
+                        </td>
+                        <td class="px-4 py-2 align-top text-xs">{{po.woIds?.join(', ')}}</td>
+                        <td class="px-4 py-2 align-top">
+                           @if(po.invoiceId) {
+                            <p class="font-semibold">{{po.invoiceId}}</p>
+                            <p class="text-xs text-slate-500">{{po.invoiceDate}}</p>
+                            <p class="font-bold text-sm mt-1">${{po.invoiceAmount?.toLocaleString()}}</p>
+                           } @else {
+                            <p class="text-xs text-slate-500">No Invoice</p>
+                           }
+                        </td>
+                         <td class="px-4 py-2 align-top">
+                            <span class="badge" [class.bg-green-100]="po.paymentStatus === 'Paid'" [class.text-green-800]="po.paymentStatus === 'Paid'" [class.bg-yellow-100]="po.paymentStatus === 'Pending'" [class.text-yellow-800]="po.paymentStatus === 'Pending'" [class.bg-red-100]="po.paymentStatus === 'Rejected'" [class.text-red-800]="po.paymentStatus === 'Rejected'">{{po.paymentStatus}}</span>
+                            @if(po.paymentStatus === 'Paid') {
+                              <p class="text-xs text-slate-500 mt-1">{{po.paymentMode}}</p>
+                              <p class="text-xs text-slate-500">{{po.paymentReferenceNumber}}</p>
+                            }
+                         </td>
+                        <td class="px-4 py-2 text-right align-top">
+                          @if(po.paymentStatus === 'Pending' && po.status !== 'Cancelled') {
+                            <button (click)="uploadInvoice(po.poId!)" class="btn-sm bg-blue-500 hover:bg-blue-600 text-white">Upload Invoice</button>
+                          } @else if (po.remarks) {
+                            <p class="text-xs text-slate-500 italic text-right max-w-xs">{{po.remarks}}</p>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+               </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<style>
+  .input-field { display: block; width: 100%; border-radius: 0.375rem; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); padding: 0.5rem 0.75rem; }
+  .input-field:focus { border-color: #f97316; --tw-ring-color: #f97316; outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color); }
+  .file-input { display: block; width: 100%; font-size: 0.875rem; color: #475569; border-radius: 0.375rem; border: 1px solid #cbd5e1; cursor: pointer; background-color: white; }
+  .file-input::file-selector-button { padding: .5rem .75rem; margin-right: .75rem; font-weight: 500; border: 0; background-color: #f1f5f9; color: #334155; }
+  .btn-primary { display: inline-flex; justify-content: center; padding: 0.5rem 1rem; border: 1px solid transparent; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); font-size: 0.875rem; font-weight: 500; border-radius: 0.375rem; color: white; background-color: #f97316; }
+  .btn-primary:hover { background-color: #ea580c; }
+  .btn-primary:disabled { background-color: #d1d5db; cursor: not-allowed; }
+  .btn-sm { padding: 0.25rem 0.75rem; font-size: 0.75rem; border-radius: 0.25rem; font-weight: 600; }
+  .tab-button { padding: 1rem 1.5rem; font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+  .active-tab { border-bottom: 2px solid #f97316; color: #f97316; }
+  .inactive-tab { color: #475569; border-bottom: 2px solid transparent; }
+  .inactive-tab:hover { color: #1e293b; border-color: #e2e8f0; }
+  .badge { font-size: 0.75rem; font-weight: 500; padding: 0.125rem 0.625rem; border-radius: 9999px; display: inline-block;}
+  .label-sm { display: block; font-size: 0.75rem; font-weight: 500; color: #475569; margin-bottom: 0.25rem; }
+</style>

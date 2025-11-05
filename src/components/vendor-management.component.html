@@ -1,0 +1,237 @@
+<div class="container mx-auto">
+  <div class="flex justify-between items-center mb-6">
+    <h2 class="text-3xl font-bold text-slate-800">Vendor Management</h2>
+    <button (click)="openModal()" class="bg-orange-500 text-white font-semibold py-2 px-4 rounded-md hover:bg-orange-600 transition-colors flex items-center space-x-2">
+      <i class="fas fa-plus"></i>
+      <span>Add Vendor</span>
+    </button>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left text-slate-500">
+        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+          <tr>
+            <th scope="col" class="px-6 py-3">Company Name</th>
+            <th scope="col" class="px-6 py-3">Contact</th>
+            <th scope="col" class="px-6 py-3">Vendor Score</th>
+            <th scope="col" class="px-6 py-3">Status</th>
+            <th scope="col" class="px-6 py-3">Blacklisted</th>
+            <th scope="col" class="px-6 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (vendor of vendors(); track vendor.id) {
+            <tr class="bg-white border-b hover:bg-slate-50">
+              <td class="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">{{ vendor.companyName }}</td>
+              <td class="px-6 py-4">
+                  <div class="font-semibold">{{ vendor.contactPerson }}</div>
+                  <div class="text-xs text-slate-500">{{ vendor.email }}</div>
+              </td>
+              <td class="px-6 py-4">
+                <span class="font-semibold" [class.text-green-600]="vendor.vendorScore > 80" [class.text-yellow-600]="vendor.vendorScore >= 60 && vendor.vendorScore <= 80" [class.text-red-600]="vendor.vendorScore < 60">{{ vendor.vendorScore }}</span>
+              </td>
+              <td class="px-6 py-4">
+                 <span class="text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full" [class.bg-green-100]="vendor.status === 'Verified'" [class.text-green-800]="vendor.status === 'Verified'" [class.bg-yellow-100]="vendor.status === 'Verification Pending'" [class.text-yellow-800]="vendor.status === 'Verification Pending'" [class.bg-red-100]="vendor.status === 'Rejected'" [class.text-red-800]="vendor.status === 'Rejected'">
+                  {{ vendor.status }}
+                </span>
+              </td>
+              <td class="px-6 py-4">
+                <span [class.text-red-500]="vendor.isBlacklisted" [class.text-green-500]="!vendor.isBlacklisted">
+                  <i [class]="'fas ' + (vendor.isBlacklisted ? 'fa-circle-xmark' : 'fa-circle-check')"></i>
+                </span>
+              </td>
+              <td class="px-6 py-4 text-right">
+                <button (click)="openModal(vendor)" class="text-blue-600 hover:text-blue-800 mr-4"><i class="fas fa-edit"></i></button>
+                <button (click)="deleteVendor(vendor.id)" class="text-red-600 hover:text-red-800"><i class="fas fa-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+@if (isModalOpen()) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-start pt-10" (click)="closeModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl m-4 max-h-[90vh] flex flex-col" (click)="$event.stopPropagation()">
+      <div class="flex justify-between items-center p-4 border-b sticky top-0 bg-white z-10">
+        <h3 class="text-xl font-semibold text-slate-800">{{ modalTitle() }}</h3>
+        <button (click)="closeModal()" class="text-slate-400 hover:text-slate-600 text-3xl leading-none">&times;</button>
+      </div>
+      <div class="p-6 overflow-y-auto">
+        <form #vendorForm="ngForm" (ngSubmit)="saveVendor()">
+          <input type="hidden" name="id" [(ngModel)]="currentVendor().id">
+          
+          <h4 class="text-lg font-semibold text-slate-700 mb-3 border-b pb-2">Company Information</h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-slate-700">Company Name</label>
+                <input type="text" name="companyName" [(ngModel)]="currentVendor().companyName" class="mt-1 input-field" required>
+            </div>
+             <div>
+                <label class="block text-sm font-medium text-slate-700">Vendor ID</label>
+                <input type="text" name="vendorId" [(ngModel)]="currentVendor().vendorId" class="mt-1 input-field bg-slate-100" readonly>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Contact Person</label>
+              <input type="text" name="contactPerson" [(ngModel)]="currentVendor().contactPerson" class="mt-1 input-field" required>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Email</label>
+              <input type="email" name="email" [(ngModel)]="currentVendor().email" class="mt-1 input-field" required>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Mobile Number</label>
+              <input type="tel" name="mobileNumber" [(ngModel)]="currentVendor().mobileNumber" class="mt-1 input-field">
+            </div>
+             <div>
+              <label class="block text-sm font-medium text-slate-700">PAN Number</label>
+              <input type="text" name="panNumber" [(ngModel)]="currentVendor().panNumber" class="mt-1 input-field">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">GST Number</label>
+              <input type="text" name="gstNumber" [(ngModel)]="currentVendor().gstNumber" class="mt-1 input-field">
+            </div>
+          </div>
+          
+          <h4 class="text-lg font-semibold text-slate-700 mb-3 border-b pb-2">Documents</h4>
+           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div>
+                <label class="block text-sm font-medium text-slate-700">PAN Document</label>
+                <input type="file" (change)="onFileChange($event, 'panDocument')" class="mt-1 file-input">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">GST Certificate</label>
+                <input type="file" (change)="onFileChange($event, 'gstCertificate')" class="mt-1 file-input">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Cancelled Cheque</label>
+                <input type="file" (change)="onFileChange($event, 'cancelledCheque')" class="mt-1 file-input">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">MSME Declaration</label>
+                <input type="file" (change)="onFileChange($event, 'msmeDeclaration')" class="mt-1 file-input">
+              </div>
+               <div>
+                <label class="block text-sm font-medium text-slate-700">Agreement Document</label>
+                <input type="file" (change)="onFileChange($event, 'agreementDocument')" class="mt-1 file-input">
+              </div>
+           </div>
+
+          <h4 class="text-lg font-semibold text-slate-700 mb-3 border-b pb-2">Empanelment & Status</h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Agreement Status</label>
+              <select name="agreementStatus" [(ngModel)]="currentVendor().agreementStatus" class="mt-1 input-field">
+                <option value="Pending">Pending</option>
+                <option value="Accepted">Accepted</option>
+                <option value="Not Accepted">Not Accepted</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Empanelment Expiry</label>
+              <input type="date" name="empanelmentExpiryDate" [(ngModel)]="currentVendor().empanelmentExpiryDate" class="mt-1 input-field">
+            </div>
+             <div>
+              <label class="block text-sm font-medium text-slate-700">Overall Status</label>
+              <select name="status" [(ngModel)]="currentVendor().status" class="mt-1 input-field">
+                <option value="Verification Pending">Verification Pending</option>
+                <option value="Verified">Verified</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">FCU Status</label>
+              <input type="text" name="fcuStatus" [(ngModel)]="currentVendor().fcuStatus" class="mt-1 input-field">
+            </div>
+            <div class="flex items-center pt-6">
+              <input id="isBlacklisted" type="checkbox" name="isBlacklisted" [(ngModel)]="currentVendor().isBlacklisted" class="h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500">
+              <label for="isBlacklisted" class="ml-2 block text-sm font-medium text-slate-700">Blacklisted</label>
+            </div>
+          </div>
+          
+          <h4 class="text-lg font-semibold text-slate-700 mb-3 border-b pb-2">Performance & Tracking</h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+             <div>
+              <label class="block text-sm font-medium text-slate-700">Vendor Score</label>
+              <input type="number" name="vendorScore" [(ngModel)]="currentVendor().vendorScore" class="mt-1 input-field">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Delivery Delay Count</label>
+              <input type="number" name="deliveryDelayCount" [(ngModel)]="currentVendor().deliveryDelayCount" class="mt-1 input-field">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Assigned / Accepted WO</label>
+              <div class="flex items-center space-x-2">
+                <input type="number" name="assignedWOCount" [(ngModel)]="currentVendor().assignedWOCount" class="mt-1 input-field">
+                <span class="text-slate-500">/</span>
+                <input type="number" name="acceptedWOCount" [(ngModel)]="currentVendor().acceptedWOCount" class="mt-1 input-field">
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Last Updated By</label>
+              <input type="text" name="lastUpdatedBy" [(ngModel)]="currentVendor().lastUpdatedBy" class="mt-1 input-field bg-slate-100" readonly>
+            </div>
+             <div>
+              <label class="block text-sm font-medium text-slate-700">Last Updated Date</label>
+              <input type="date" name="lastUpdatedDate" [(ngModel)]="currentVendor().lastUpdatedDate" class="mt-1 input-field bg-slate-100" readonly>
+            </div>
+             <div>
+              <label class="block text-sm font-medium text-slate-700">Last Activity Date</label>
+              <input type="date" name="lastActivityDate" [(ngModel)]="currentVendor().lastActivityDate" class="mt-1 input-field bg-slate-100" readonly>
+            </div>
+          </div>
+          
+          <div>
+              <label class="block text-sm font-medium text-slate-700">Remarks/Feedback</label>
+              <textarea name="remarks" [(ngModel)]="currentVendor().remarks" rows="3" class="mt-1 input-field"></textarea>
+          </div>
+
+        </form>
+      </div>
+      <div class="flex justify-end items-center p-4 border-t bg-slate-50 rounded-b-lg sticky bottom-0 z-10">
+        <button (click)="closeModal()" type="button" class="bg-white py-2 px-4 border border-slate-300 rounded-md shadow-sm text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none">Cancel</button>
+        <button (click)="saveVendor()" [disabled]="!vendorForm.valid" type="submit" class="ml-3 inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-orange-500 hover:bg-orange-600 disabled:bg-slate-300">Save Vendor</button>
+      </div>
+    </div>
+  </div>
+}
+
+<style>
+  .input-field {
+    display: block;
+    width: 100%;
+    border-radius: 0.375rem;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+     padding: 0.5rem 0.75rem;
+  }
+  .input-field:focus {
+    border-color: #f97316;
+    --tw-ring-color: #f97316;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  }
+  .file-input {
+    display: block;
+    width: 100%;
+    font-size: 0.875rem;
+    color: #475569;
+    border-radius: 0.375rem;
+    border: 1px solid #cbd5e1;
+    cursor: pointer;
+    background-color: white;
+  }
+  .file-input::file-selector-button {
+      padding: .5rem .75rem;
+      margin-right: .75rem;
+      font-weight: 500;
+      border: 0;
+      background-color: #f1f5f9;
+      color: #334155;
+  }
+</style>

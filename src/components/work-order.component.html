@@ -1,0 +1,148 @@
+<div class="container mx-auto">
+  <div class="flex justify-between items-center mb-6">
+    <h2 class="text-3xl font-bold text-slate-800">Work Order Creation & Allocation</h2>
+    <button (click)="openCreateModal()" class="bg-orange-500 text-white font-semibold py-2 px-4 rounded-md hover:bg-orange-600 transition-colors flex items-center space-x-2">
+      <i class="fas fa-plus"></i>
+      <span>Create WO</span>
+    </button>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left text-slate-500">
+        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+          <tr>
+            <th scope="col" class="px-6 py-3">Work Order ID</th>
+            <th scope="col" class="px-6 py-3">Created Date</th>
+            <th scope="col" class="px-6 py-3">Delivery Location</th>
+            <th scope="col" class="px-6 py-3">Assigned Vendor</th>
+            <th scope="col" class="px-6 py-3">Status</th>
+            <th scope="col" class="px-6 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (wo of workOrders(); track wo.id) {
+            <tr class="bg-white border-b hover:bg-slate-50">
+              <td class="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">{{ wo.workOrderId }}</td>
+              <td class="px-6 py-4">{{ wo.creationDate }}</td>
+              <td class="px-6 py-4">{{ wo.deliveryLocation }}</td>
+              <td class="px-6 py-4 font-semibold">{{ getVendorName(wo.assignedVendorId) }}</td>
+              <td class="px-6 py-4">
+                <span class="text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full" 
+                  [class.bg-yellow-100]="wo.status === 'Pending Allocation'" [class.text-yellow-800]="wo.status === 'Pending Allocation'"
+                  [class.bg-blue-100]="wo.status === 'Allocated'" [class.text-blue-800]="wo.status === 'Allocated'"
+                  [class.bg-green-100]="wo.status === 'Accepted by Vendor' || wo.status === 'Delivered'" [class.text-green-800]="wo.status === 'Accepted by Vendor' || wo.status === 'Delivered'"
+                  [class.bg-purple-100]="wo.status === 'In Progress'" [class.text-purple-800]="wo.status === 'In Progress'">
+                  {{ wo.status }}
+                </span>
+              </td>
+              <td class="px-6 py-4 text-right">
+                @if (wo.status === 'Pending Allocation') {
+                  <button (click)="openAllocateModal(wo)" class="bg-green-500 text-white text-xs font-semibold py-1 px-3 rounded-md hover:bg-green-600 transition-colors">Allocate</button>
+                }
+                <button (click)="openCreateModal(wo)" class="text-blue-600 hover:text-blue-800 ml-4"><i class="fas fa-edit"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Create/Edit WO Modal -->
+@if (isCreateModalOpen()) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center" (click)="closeCreateModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl m-4" (click)="$event.stopPropagation()">
+      <div class="flex justify-between items-center p-4 border-b">
+        <h3 class="text-xl font-semibold text-slate-800">{{ modalTitle() }}</h3>
+        <button (click)="closeCreateModal()" class="text-slate-400 hover:text-slate-600 text-3xl leading-none">&times;</button>
+      </div>
+      <div class="p-6">
+        <form #woForm="ngForm" (ngSubmit)="saveWorkOrder()">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <input type="hidden" name="id" [(ngModel)]="currentWorkOrder().id">
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Work Order ID</label>
+              <input type="text" name="workOrderId" [(ngModel)]="currentWorkOrder().workOrderId" class="mt-1 input-field bg-slate-100" readonly>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Creation Date</label>
+              <input type="date" name="creationDate" [(ngModel)]="currentWorkOrder().creationDate" class="mt-1 input-field">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Requested By</label>
+              <input type="text" name="requestedBy" [(ngModel)]="currentWorkOrder().requestedBy" class="mt-1 input-field">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Delivery Deadline</label>
+              <input type="date" name="deliveryDeadline" [(ngModel)]="currentWorkOrder().deliveryDeadline" class="mt-1 input-field">
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-slate-700">Delivery Location</label>
+              <input type="text" name="deliveryLocation" [(ngModel)]="currentWorkOrder().deliveryLocation" class="mt-1 input-field">
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-slate-700">Items</label>
+              <div class="flex items-center space-x-2">
+                <input type="text" placeholder="Item Name" name="itemName" [(ngModel)]="currentWorkOrder().items[0].name" class="mt-1 input-field">
+                <input type="number" placeholder="Quantity" name="itemQty" [(ngModel)]="currentWorkOrder().items[0].quantity" class="mt-1 input-field w-28">
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="flex justify-end items-center p-4 border-t bg-slate-50 rounded-b-lg">
+        <button (click)="closeCreateModal()" type="button" class="btn-secondary">Cancel</button>
+        <button (click)="saveWorkOrder()" [disabled]="!woForm.valid" type="submit" class="ml-3 btn-primary">Save Work Order</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Allocate Vendor Modal -->
+@if (isAllocateModalOpen() && selectedWOForAllocation(); as wo) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center" (click)="closeAllocateModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl m-4" (click)="$event.stopPropagation()">
+      <div class="flex justify-between items-center p-4 border-b">
+        <h3 class="text-xl font-semibold text-slate-800">Allocate Vendor for {{ wo.workOrderId }}</h3>
+        <button (click)="closeAllocateModal()" class="text-slate-400 hover:text-slate-600 text-3xl leading-none">&times;</button>
+      </div>
+      <div class="p-6">
+        <p class="mb-4 text-slate-600">Select a vendor from the list below. Vendors are sorted by performance score.</p>
+        <div class="border rounded-md max-h-60 overflow-y-auto">
+          @for (vendor of availableVendors(); track vendor.id; let i = $index) {
+            <label class="flex items-center p-3 cursor-pointer hover:bg-slate-50" [class.border-t]="i > 0">
+              <input type="radio" name="vendor" [value]="vendor.id" (change)="selectedVendorId.set(vendor.id)" class="h-4 w-4 text-orange-600 border-gray-300 focus:ring-orange-500">
+              <div class="ml-3 flex justify-between items-center w-full">
+                <div>
+                  <p class="font-semibold text-slate-800">{{ vendor.companyName }}</p>
+                  <p class="text-sm text-slate-500">Level {{i+1}} Vendor</p>
+                </div>
+                <span class="text-lg font-bold" [class.text-green-600]="vendor.vendorScore > 80" [class.text-yellow-600]="vendor.vendorScore < 80">{{ vendor.vendorScore }}</span>
+              </div>
+            </label>
+          }
+        </div>
+        <div class="mt-4">
+            <label class="block text-sm font-medium text-slate-700">Comments (Reason for selection)</label>
+            <textarea name="allocationComments" [(ngModel)]="allocationComments" rows="3" class="mt-1 input-field" placeholder="e.g., Best score and availability for this region."></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end items-center p-4 border-t bg-slate-50 rounded-b-lg">
+        <button (click)="closeAllocateModal()" type="button" class="btn-secondary">Cancel</button>
+        <button (click)="allocateVendor()" [disabled]="!selectedVendorId()" type="submit" class="ml-3 btn-primary">Confirm Allocation</button>
+      </div>
+    </div>
+  </div>
+}
+
+<style>
+  .input-field { display: block; width: 100%; border-radius: 0.375rem; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); padding: 0.5rem 0.75rem; }
+  .input-field:focus { border-color: #f97316; --tw-ring-color: #f97316; outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color); }
+  .btn-primary { display: inline-flex; justify-content: center; padding: 0.5rem 1rem; border: 1px solid transparent; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); font-size: 0.875rem; font-weight: 500; border-radius: 0.375rem; color: white; background-color: #f97316; }
+  .btn-primary:hover { background-color: #ea580c; }
+  .btn-primary:disabled { background-color: #d1d5db; cursor: not-allowed; }
+  .btn-secondary { background-color: white; padding: 0.5rem 1rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); font-size: 0.875rem; font-weight: 500; color: #334155; }
+  .btn-secondary:hover { background-color: #f8fafc; }
+</style>

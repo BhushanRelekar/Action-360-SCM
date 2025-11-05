@@ -1,0 +1,352 @@
+<div class="container mx-auto">
+  <div class="flex justify-between items-center mb-6">
+    <h2 class="text-3xl font-bold text-slate-800">Inventory Management</h2>
+    <button (click)="openModal()" class="bg-orange-500 text-white font-semibold py-2 px-4 rounded-md hover:bg-orange-600 transition-colors flex items-center space-x-2">
+      <i class="fas fa-plus"></i>
+      <span>Add Item</span>
+    </button>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <!-- Tabs -->
+    <div class="border-b border-slate-200">
+      <nav class="flex -mb-px" aria-label="Tabs">
+        <button (click)="setTab('all')" [class.active-tab]="activeTab() === 'all'" [class.inactive-tab]="activeTab() !== 'all'" class="tab-button"><i class="fa-solid fa-table-list mr-2"></i>All Elements</button>
+        <button (click)="setTab('inward')" [class.active-tab]="activeTab() === 'inward'" [class.inactive-tab]="activeTab() !== 'inward'" class="tab-button"><i class="fa-solid fa-arrow-down mr-2"></i>Material Inward Log</button>
+        <button (click)="setTab('outward')" [class.active-tab]="activeTab() === 'outward'" [class.inactive-tab]="activeTab() !== 'outward'" class="tab-button"><i class="fa-solid fa-arrow-up mr-2"></i>Material Outward Log</button>
+        <button (click)="setTab('scrapping')" [class.active-tab]="activeTab() === 'scrapping'" [class.inactive-tab]="activeTab() !== 'scrapping'" class="tab-button"><i class="fa-solid fa-recycle mr-2"></i>Scrapping Log</button>
+      </nav>
+    </div>
+
+    @switch (activeTab()) {
+      @case ('all') {
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left text-slate-500">
+            <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+              <tr>
+                <th scope="col" class="px-6 py-3">Element Details</th>
+                <th scope="col" class="px-6 py-3">Category / Type</th>
+                <th scope="col" class="px-6 py-3">Branch Qty</th>
+                <th scope="col" class="px-6 py-3">Status</th>
+                <th scope="col" class="px-6 py-3">Received Date</th>
+                <th scope="col" class="px-6 py-3 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of inventoryItems(); track item.id) {
+                <tr class="bg-white border-b hover:bg-slate-50" [class.bg-red-50]="item.isScrapped">
+                  <td class="px-6 py-4">
+                    <div class="font-semibold text-slate-900">{{ item.elementName }}</div>
+                    <div class="text-xs text-slate-500">{{ item.elementId }}</div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <div class="font-semibold">{{ item.elementCategory }}</div>
+                    <div class="text-xs text-slate-500">{{ item.elementType }}</div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="font-bold text-lg" [class.text-red-600]="item.quantityInBranch < item.minimumThresholdQty">{{ item.quantityInBranch }}</span>
+                    <span class="text-xs text-slate-500">/ {{ item.minimumThresholdQty }}</span>
+                  </td>
+                  <td class="px-6 py-4">
+                    @if (item.isScrapped) {
+                      <span class="badge bg-gray-200 text-gray-800">Scrapped</span>
+                    } @else {
+                      <span [class]="item.status === 'available' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'" class="badge">
+                        {{ item.status }}
+                      </span>
+                    }
+                  </td>
+                  <td class="px-6 py-4">{{ item.receivedDate }}</td>
+                  <td class="px-6 py-4 text-center">
+                    @if (!item.isScrapped) {
+                      <button (click)="openEngagementModal(item)" class="btn-sm bg-blue-500 text-white mr-1" title="Track Engagements"><i class="fas fa-chart-line"></i></button>
+                      <button (click)="openModal(item)" class="text-blue-600 hover:text-blue-800 mr-2"><i class="fas fa-edit"></i></button>
+                    }
+                    <button (click)="deleteItem(item.id)" class="text-red-600 hover:text-red-800"><i class="fas fa-trash"></i></button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @case ('inward') {
+        <div class="p-4">
+           <div class="flex justify-between items-center mb-4">
+             <h3 class="text-lg font-semibold text-slate-700">Inward Stock Movement Log</h3>
+             <button (click)="openStockModal('Inward')" class="btn-primary-sm flex items-center space-x-2">
+                <i class="fas fa-plus"></i>
+                <span>Log New Inward</span>
+             </button>
+           </div>
+           <div class="overflow-x-auto border rounded-md">
+             <table class="w-full text-sm">
+                <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                  <tr><th class="px-4 py-2">Date & Time</th><th class="px-4 py-2">Item</th><th class="px-4 py-2">Quantity</th><th class="px-4 py-2">From</th><th class="px-4 py-2">Received By</th></tr>
+                </thead>
+                <tbody class="text-slate-700">
+                  @for(log of inwardLog(); track $index) {
+                    <tr class="border-b"><td class="px-4 py-3">{{log.date}}</td><td class="px-4 py-3 font-semibold">{{log.item.elementName}}</td><td class="px-4 py-3 font-bold text-green-600">+{{log.quantity}}</td><td class="px-4 py-3">{{log.from}}</td><td class="px-4 py-3">{{log.user}}</td></tr>
+                  } @empty {
+                    <tr><td colspan="5" class="text-center p-8 text-slate-500">No inward movements recorded yet.</td></tr>
+                  }
+                </tbody>
+             </table>
+           </div>
+        </div>
+      }
+      @case ('outward') {
+        <div class="p-4">
+           <div class="flex justify-between items-center mb-4">
+             <h3 class="text-lg font-semibold text-slate-700">Outward Stock Movement Log</h3>
+              <button (click)="openStockModal('Outward')" class="btn-primary-sm flex items-center space-x-2">
+                <i class="fas fa-minus"></i>
+                <span>Log New Outward</span>
+             </button>
+           </div>
+           <div class="overflow-x-auto border rounded-md">
+             <table class="w-full text-sm">
+                <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                  <tr><th class="px-4 py-2">Date & Time</th><th class="px-4 py-2">Item</th><th class="px-4 py-2">Quantity</th><th class="px-4 py-2">Reason for Usage</th><th class="px-4 py-2">Issued By</th></tr>
+                </thead>
+                <tbody class="text-slate-700">
+                  @for(log of outwardLog(); track $index) {
+                    <tr class="border-b"><td class="px-4 py-3">{{log.date}}</td><td class="px-4 py-3 font-semibold">{{log.item.elementName}}</td><td class="px-4 py-3 font-bold text-red-600">-{{log.quantity}}</td><td class="px-4 py-3 italic">"{{log.reason}}"</td><td class="px-4 py-3">{{log.user}}</td></tr>
+                  } @empty {
+                    <tr><td colspan="5" class="text-center p-8 text-slate-500">No outward movements recorded yet.</td></tr>
+                  }
+                </tbody>
+             </table>
+           </div>
+        </div>
+      }
+       @case ('scrapping') {
+        <div class="p-4">
+           <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold text-slate-700">Scrapping Log</h3>
+             <button (click)="openScrapModal()" class="btn-primary-sm !bg-slate-600 hover:!bg-slate-700 flex items-center space-x-2">
+                <i class="fas fa-recycle"></i>
+                <span>Log New Scrap</span>
+             </button>
+           </div>
+           <div class="overflow-x-auto border rounded-md">
+             <table class="w-full text-sm">
+                <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                  <tr><th class="px-4 py-2">Date & Time</th><th class="px-4 py-2">Item</th><th class="px-4 py-2">Scrap Reason</th><th class="px-4 py-2">Action By</th></tr>
+                </thead>
+                <tbody class="text-slate-700">
+                  @for(log of scrapLog(); track $index) {
+                    <tr class="border-b"><td class="px-4 py-3">{{log.date}}</td><td class="px-4 py-3 font-semibold">{{log.item.elementName}}</td><td class="px-4 py-3 italic">"{{log.reason}}"</td><td class="px-4 py-3">{{log.user}}</td></tr>
+                  } @empty {
+                    <tr><td colspan="4" class="text-center p-8 text-slate-500">No items have been scrapped yet.</td></tr>
+                  }
+                </tbody>
+             </table>
+           </div>
+        </div>
+      }
+    }
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+@if (isModalOpen()) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-start pt-10" (click)="closeModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl m-4 max-h-[90vh] flex flex-col" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">{{ modalTitle() }}</h3>
+        <button (click)="closeModal()" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="p-6 overflow-y-auto">
+        <form #inventoryForm="ngForm" (ngSubmit)="saveItem()">
+          <input type="hidden" name="id" [(ngModel)]="currentItem().id">
+          
+          <h4 class="section-header">Element Details</h4>
+          <div class="grid md:grid-cols-3 gap-4 mb-6">
+            <div><label class="label">Element Name</label><input type="text" name="elementName" [(ngModel)]="currentItem().elementName" class="input-field" required></div>
+            <div><label class="label">Element ID</label><input type="text" name="elementId" [(ngModel)]="currentItem().elementId" class="input-field-ro" readonly></div>
+            <div><label class="label">Element Status</label><select name="status" [(ngModel)]="currentItem().status" class="input-field"><option value="available">Available</option><option value="in-transit">In-Transit</option></select></div>
+            <div><label class="label">Element Category</label><input type="text" name="elementCategory" [(ngModel)]="currentItem().elementCategory" class="input-field"></div>
+            <div><label class="label">Element Type</label><input type="text" name="elementType" [(ngModel)]="currentItem().elementType" class="input-field"></div>
+          </div>
+
+          <h4 class="section-header">Quantity & Location</h4>
+          <div class="grid md:grid-cols-4 gap-4 mb-6">
+            <div><label class="label">Qty in Branch</label><input type="number" name="quantityInBranch" [(ngModel)]="currentItem().quantityInBranch" class="input-field"></div>
+            <div><label class="label">Qty in Area</label><input type="number" name="totalQuantityInArea" [(ngModel)]="currentItem().totalQuantityInArea" class="input-field"></div>
+            <div><label class="label">Qty in Territory</label><input type="number" name="totalQuantityInTerritory" [(ngModel)]="currentItem().totalQuantityInTerritory" class="input-field"></div>
+            <div><label class="label">Qty in Zone</label><input type="number" name="totalQuantityInZone" [(ngModel)]="currentItem().totalQuantityInZone" class="input-field"></div>
+          </div>
+          
+          <h4 class="section-header">Tracking & Thresholds</h4>
+          <div class="grid md:grid-cols-4 gap-4 mb-6">
+            <div><label class="label">Minimum Threshold Qty</label><input type="number" name="minimumThresholdQty" [(ngModel)]="currentItem().minimumThresholdQty" class="input-field"></div>
+            <div><label class="label">Aging Threshold (Days)</label><input type="number" name="agingThresholdLimit" [(ngModel)]="currentItem().agingThresholdLimit" class="input-field"></div>
+            <div><label class="label">Received Date</label><input type="date" name="receivedDate" [(ngModel)]="currentItem().receivedDate" class="input-field"></div>
+            <div><label class="label">Expiry Date</label><input type="date" name="expiryDate" [(ngModel)]="currentItem().expiryDate" class="input-field"></div>
+            <div><label class="label">Vendor ID</label><input type="text" name="vendorId" [(ngModel)]="currentItem().vendorId" class="input-field"></div>
+            <div><label class="label">PO ID</label><input type="text" name="poId" [(ngModel)]="currentItem().poId" class="input-field"></div>
+            <div><label class="label">Last Used Date</label><input type="date" name="lastUsedDate" [(ngModel)]="currentItem().lastUsedDate" class="input-field-ro" readonly></div>
+            <div><label class="label">Last Updated By</label><input type="text" name="lastUpdatedBy" [(ngModel)]="currentItem().lastUpdatedBy" class="input-field-ro" readonly></div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeModal()" type="button" class="btn-secondary">Cancel</button>
+        <button (click)="saveItem()" [disabled]="!inventoryForm.valid" type="submit" class="ml-3 btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Stock Movement Modal -->
+@if (isStockModalOpen()) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center" (click)="closeStockModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-lg m-4" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">{{stockMovementType()}} Stock</h3>
+        <button (click)="closeStockModal()" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="p-6">
+        <div class="mb-4">
+          <label class="label">Select Inventory Item</label>
+          <select name="selectedItem" [ngModel]="selectedItemId()" (ngModelChange)="selectedItemId.set($event ? +$event : null)" class="input-field" required>
+            <option [ngValue]="null" disabled>-- Choose an item --</option>
+            @for(item of inventoryItems(); track item.id) {
+                @if(!item.isScrapped) {
+                    <option [ngValue]="item.id">{{item.elementName}} ({{item.elementId}})</option>
+                }
+            }
+          </select>
+        </div>
+        @if(selectedItem(); as item) {
+          <p class="text-sm text-slate-600 mb-4">Current quantity in branch: <span class="font-bold">{{item.quantityInBranch}}</span></p>
+          <div>
+            <label class="label">Quantity to {{stockMovementType() === 'Inward' ? 'Add' : 'Remove'}}</label>
+            <input type="number" [(ngModel)]="stockQuantity" class="input-field" min="1">
+          </div>
+          @if (stockMovementType() === 'Outward') {
+            <div class="mt-4">
+              <label class="label">Reason for Usage</label>
+              <input type="text" placeholder="e.g., Activity, campaigns, branding" [(ngModel)]="stockReason" class="input-field">
+            </div>
+          }
+        } @else {
+          <p class="text-slate-500 text-center py-4">Please select an item to continue.</p>
+        }
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeStockModal()" type="button" class="btn-secondary">Cancel</button>
+        <button (click)="saveStockMovement()" [disabled]="stockQuantity() <= 0 || !selectedItemId()" class="ml-3 btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Scrap Modal -->
+@if (isScrapModalOpen()) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center" (click)="closeScrapModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-lg m-4" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Scrap Item</h3>
+        <button (click)="closeScrapModal()" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="p-6">
+         <div class="mb-4">
+          <label class="label">Select Inventory Item to Scrap</label>
+          <select name="selectedItem" [ngModel]="selectedItemId()" (ngModelChange)="selectedItemId.set($event ? +$event : null)" class="input-field" required>
+            <option [ngValue]="null" disabled>-- Choose an item --</option>
+            @for(item of inventoryItems(); track item.id) {
+                @if(!item.isScrapped) {
+                    <option [ngValue]="item.id">{{item.elementName}} ({{item.elementId}})</option>
+                }
+            }
+          </select>
+        </div>
+        @if(selectedItem(); as item) {
+          <p class="text-sm text-red-600 mb-4">Warning: This will set the item's quantity to 0 and mark it as scrapped. This action cannot be undone.</p>
+          <div class="grid grid-cols-2 gap-4">
+            <div><label class="label">Scrap Date</label><input type="date" name="scrapDate" [ngModel]="scrapDate()" (ngModelChange)="scrapDate.set($event)" class="input-field"></div>
+          </div>
+          <div class="mt-4">
+            <label class="label">Scrap Reason</label>
+            <textarea name="scrapReason" [ngModel]="scrapReason()" (ngModelChange)="scrapReason.set($event)" class="input-field" rows="3" placeholder="e.g., Expired, Damaged, Obsolete"></textarea>
+          </div>
+        } @else {
+          <p class="text-slate-500 text-center py-4">Please select an item to continue.</p>
+        }
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeScrapModal()" type="button" class="btn-secondary">Cancel</button>
+        <button (click)="saveScrap()" [disabled]="!selectedItemId() || !scrapReason()" class="ml-3 btn-primary bg-red-600 hover:bg-red-700">Confirm Scrap</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Engagement Tracking Modal -->
+@if (isEngagementModalOpen() && selectedItemForEngagement(); as item) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center" (click)="closeEngagementModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl m-4" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Engagement Tracking for {{item.elementName}}</h3>
+        <button (click)="closeEngagementModal()" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="p-6">
+        @if (selectedItemEngagements().length === 0) {
+          <p class="text-center text-slate-500 py-8">No outward stock movements have been recorded for this item.</p>
+        } @else {
+          <div class="overflow-x-auto border rounded-md">
+            <table class="w-full text-sm">
+              <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                <tr>
+                  <th class="px-4 py-2 text-left">Date</th>
+                  <th class="px-4 py-2 text-left">Quantity Used</th>
+                  <th class="px-4 py-2 text-left">Reason</th>
+                  <th class="px-4 py-2 text-left">By</th>
+                </tr>
+              </thead>
+              <tbody class="text-slate-700">
+                @for (engagement of selectedItemEngagements(); track engagement.date) {
+                  <tr class="border-b last:border-b-0 hover:bg-slate-50">
+                    <td class="px-4 py-3">{{engagement.date}}</td>
+                    <td class="px-4 py-3 font-semibold">{{engagement.quantity}}</td>
+                    <td class="px-4 py-3">{{engagement.reason}}</td>
+                    <td class="px-4 py-3">{{engagement.by}}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeEngagementModal()" type="button" class="btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+<style>
+  .badge { font-size: 0.75rem; font-weight: 500; padding: 0.125rem 0.625rem; border-radius: 9999px; }
+  .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.75rem; border-radius: 0.25rem; font-weight: 600; line-height: 1; }
+  .input-field { display: block; width: 100%; border-radius: 0.375rem; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); padding: 0.5rem 0.75rem; }
+  .input-field:focus { border-color: #f97316; --tw-ring-color: #f97316; outline: 2px solid transparent; outline-offset: 2px; }
+  .input-field-ro { background-color: #f1f5f9; cursor: not-allowed; }
+  .btn-primary { display: inline-flex; justify-content: center; padding: 0.5rem 1rem; border: 1px solid transparent; font-size: 0.875rem; font-weight: 500; border-radius: 0.375rem; color: white; background-color: #f97316; }
+  .btn-primary:hover { background-color: #ea580c; }
+  .btn-primary:disabled { background-color: #d1d5db; cursor: not-allowed; }
+  .btn-primary-sm { padding: 0.375rem 0.75rem; font-size: 0.875rem; font-weight: 500; border-radius: 0.375rem; color: white; background-color: #f97316; }
+  .btn-primary-sm:hover { background-color: #ea580c; }
+  .btn-secondary { background-color: white; padding: 0.5rem 1rem; border: 1px solid #cbd5e1; font-size: 0.875rem; font-weight: 500; color: #334155; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid #e2e8f0; background: white; position: sticky; top: 0; z-index: 10;}
+  .modal-title { font-size: 1.25rem; font-weight: 600; color: #1e293b; }
+  .modal-close-btn { color: #94a3b8; font-size: 1.875rem; line-height: 1; }
+  .modal-footer { display: flex; justify-content: flex-end; align-items: center; padding: 1rem; border-top: 1px solid #e2e8f0; background-color: #f8fafc; position: sticky; bottom: 0; z-index: 10;}
+  .label { display: block; font-size: 0.875rem; font-weight: 500; color: #334155; margin-bottom: 0.25rem; }
+  .section-header { font-size: 1.125rem; font-weight: 600; color: #334155; margin-bottom: 0.75rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem; }
+  .tab-button { padding: 1rem 1.5rem; font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+  .active-tab { border-bottom: 2px solid #f97316; color: #f97316; }
+  .inactive-tab { color: #475569; border-bottom: 2px solid transparent; }
+  .inactive-tab:hover { color: #1e293b; border-color: #e2e8f0; }
+</style>

@@ -1,0 +1,5 @@
+{
+  "name": "Supply Chain Management Pro",
+  "description": "A comprehensive application for managing inventory, vendors, work orders, bidding, payments, and deliveries. Features a responsive design with a dedicated vendor portal and hierarchical management from zone to branch level.",
+  "requestFramePermissions": []
+}

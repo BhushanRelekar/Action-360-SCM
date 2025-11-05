@@ -1,0 +1,162 @@
+<div class="container mx-auto">
+  <div class="flex justify-between items-center mb-6">
+    <h2 class="text-3xl font-bold text-slate-800">Bidding</h2>
+    <button (click)="openCreateModal()" class="btn-primary flex items-center space-x-2">
+      <i class="fas fa-plus"></i>
+      <span>Create Bid</span>
+    </button>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left text-slate-500">
+        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+          <tr>
+            <th class="px-6 py-3">Bid ID</th>
+            <th class="px-6 py-3">Work Order ID</th>
+            <th class="px-6 py-3">Dates</th>
+            <th class="px-6 py-3">Submissions</th>
+            <th class="px-6 py-3">Status</th>
+            <th class="px-6 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (bid of bids(); track bid.id) {
+            <tr class="bg-white border-b hover:bg-slate-50">
+              <td class="px-6 py-4 font-semibold text-slate-900">{{ bid.bidId }}</td>
+              <td class="px-6 py-4">{{ bid.woId }}</td>
+              <td class="px-6 py-4">{{ bid.startDate }} to {{ bid.endDate }}</td>
+              <td class="px-6 py-4 font-medium">{{ bid.vendorBids.length }}</td>
+              <td class="px-6 py-4">
+                <span class="badge" 
+                  [class.bg-green-100]="bid.status === 'Open'" [class.text-green-800]="bid.status === 'Open'" 
+                  [class.bg-slate-100]="bid.status === 'Closed'" [class.text-slate-800]="bid.status === 'Closed'"
+                  [class.bg-purple-100]="bid.status === 'Awarded'" [class.text-purple-800]="bid.status === 'Awarded'">
+                  {{ bid.status }}
+                </span>
+              </td>
+              <td class="px-6 py-4 text-right">
+                @if(bid.status === 'Closed') {
+                  <button (click)="openEvaluateModal(bid)" class="btn-sm bg-blue-500 hover:bg-blue-600 text-white">View Evaluation</button>
+                } @else if (bid.status === 'Awarded') {
+                   <button (click)="openEvaluateModal(bid)" class="btn-sm bg-purple-500 hover:bg-purple-600 text-white">View Award</button>
+                } @else {
+                  <button (click)="openEvaluateModal(bid)" class="btn-sm bg-orange-500 hover:bg-orange-600 text-white">Evaluate Bids</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Create/Edit Bid Modal -->
+@if (isCreateModalOpen()) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center" (click)="closeCreateModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-lg m-4" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Create New Bid</h3>
+        <button (click)="closeCreateModal()" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="p-6">
+        <form #bidForm="ngForm" (ngSubmit)="saveBid()">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <input type="hidden" name="id" [(ngModel)]="currentBid().id">
+            <div><label class="label">Bid ID</label><input type="text" name="bidId" [(ngModel)]="currentBid().bidId" class="input-field bg-slate-100" readonly></div>
+            <div><label class="label">Work Order ID</label><input type="text" name="woId" [(ngModel)]="currentBid().woId" class="input-field" required></div>
+            <div><label class="label">Bid Start Date</label><input type="date" name="startDate" [(ngModel)]="currentBid().startDate" class="input-field" required></div>
+            <div><label class="label">Bid End Date</label><input type="date" name="endDate" [(ngModel)]="currentBid().endDate" class="input-field" required></div>
+            <div class="md:col-span-2"><label class="label">Bid Document (Optional)</label><input type="file" class="file-input"></div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeCreateModal()" type="button" class="btn-secondary">Cancel</button>
+        <button (click)="saveBid()" [disabled]="!bidForm.valid" type="submit" class="ml-3 btn-primary">Save Bid</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Evaluate Bids Modal -->
+@if (isEvaluateModalOpen() && selectedBidForEvaluation(); as bid) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center" (click)="closeEvaluateModal()">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl m-4" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Evaluate Bids for {{ bid.bidId }} ({{ bid.woId }})</h3>
+          @if(bid.evaluationDate) {
+             <p class="text-sm text-slate-500 mt-1">Evaluation Date: {{bid.evaluationDate}}</p>
+          }
+        </div>
+        <button (click)="closeEvaluateModal()" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="p-6">
+        @if (bid.vendorBids.length === 0) {
+          <p class="text-center text-slate-500 py-8">No submissions received yet.</p>
+        } @else {
+          <div class="overflow-x-auto border rounded-md">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                <tr>
+                  <th class="px-4 py-2">Vendor</th>
+                  <th class="px-4 py-2">Quoted Price</th>
+                  <th class="px-4 py-2">Quoted TAT</th>
+                  <th class="px-4 py-2">Submission Date</th>
+                  <th class="px-4 py-2">Comments</th>
+                  <th class="px-4 py-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="text-slate-700">
+                @for (vendorBid of bid.vendorBids; track vendorBid.vendorId) {
+                  <tr class="border-b last:border-b-0 hover:bg-slate-50">
+                    <td class="px-4 py-3 font-semibold">{{vendorBid.vendorName}}</td>
+                    <td class="px-4 py-3 font-bold text-green-600">${{vendorBid.quotedPrice.toLocaleString()}}</td>
+                    <td class="px-4 py-3">{{vendorBid.quotedTAT}} days</td>
+                    <td class="px-4 py-3">{{vendorBid.submissionDate}}</td>
+                    <td class="px-4 py-3 italic">"{{vendorBid.comments}}"</td>
+                    <td class="px-4 py-3 text-right">
+                      @if(bid.status === 'Open') {
+                        <button (click)="selectWinningBid(vendorBid)" class="btn-sm bg-green-500 hover:bg-green-600 text-white">Select Bid</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if(bid.remarksByHO) {
+            <div class="mt-4 p-3 bg-slate-50 rounded-md">
+              <h4 class="font-semibold text-sm text-slate-800">Evaluation Remarks by HO/RMO:</h4>
+              <p class="text-sm text-slate-600 italic mt-1">"{{ bid.remarksByHO }}"</p>
+            </div>
+          }
+        }
+      </div>
+      <div class="modal-footer">
+        <button (click)="closeEvaluateModal()" type="button" class="btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+<style>
+  .input-field { display: block; width: 100%; border-radius: 0.375rem; border: 1px solid #cbd5e1; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); padding: 0.5rem 0.75rem; }
+  .file-input { display: block; width: 100%; font-size: 0.875rem; color: #475569; border-radius: 0.375rem; border: 1px solid #cbd5e1; cursor: pointer; background-color: white; }
+  .file-input::file-selector-button { padding: .5rem .75rem; margin-right: .75rem; font-weight: 500; border: 0; background-color: #f1f5f9; color: #334155; }
+  .btn-primary { display: inline-flex; justify-content: center; padding: 0.5rem 1rem; border: 1px solid transparent; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); font-size: 0.875rem; font-weight: 500; border-radius: 0.375rem; color: white; background-color: #f97316; }
+  .btn-primary:hover { background-color: #ea580c; }
+  .btn-primary:disabled { background-color: #d1d5db; }
+  .btn-secondary { background-color: white; padding: 0.5rem 1rem; border: 1px solid #cbd5e1; border-radius: 0.375rem; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); font-size: 0.875rem; font-weight: 500; color: #334155; }
+  .btn-secondary:hover { background-color: #f8fafc; }
+  .btn-sm { padding: 0.25rem 0.75rem; font-size: 0.75rem; border-radius: 0.25rem; font-weight: 600; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid #e2e8f0; }
+  .modal-title { font-size: 1.25rem; font-weight: 600; color: #1e293b; }
+  .modal-close-btn { color: #94a3b8; font-size: 1.875rem; line-height: 1; }
+  .modal-close-btn:hover { color: #334155; }
+  .modal-footer { display: flex; justify-content: flex-end; align-items: center; padding: 1rem; border-top: 1px solid #e2e8f0; background-color: #f8fafc; border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem; }
+  .label { display: block; font-size: 0.875rem; font-weight: 500; color: #334155; margin-bottom: 0.25rem; }
+  .badge { font-size: 0.75rem; font-weight: 500; padding: 0.125rem 0.625rem; border-radius: 9999px; }
+</style>
